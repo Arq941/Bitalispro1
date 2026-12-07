@@ -49,10 +49,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Install dependencies
-        run: npm ci --include=dev
       - name: Run integration unit tests
         run: node --test integrations/appsheet/*.test.mjs
+      - name: Install dependencies
+        run: |
+          test -f package.json
+          npm install --include=dev --no-fund --no-audit
       - name: Generate and validate isolated MySQL schema
         run: |
           node scripts/prepare-mysql-schema.js
@@ -60,7 +62,6 @@ jobs:
           npx prisma generate --schema=prisma/schema.mysql.prisma
       - name: Validate application TypeScript
         run: npm run lint
-        continue-on-error: true
       - name: Prepare disposable database
         run: npx prisma db push --schema=prisma/schema.mysql.prisma --skip-generate
       - name: Verify synthetic transaction and rollback
