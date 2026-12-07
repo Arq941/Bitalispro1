@@ -73,3 +73,6 @@ jobs:
         env:
           BITALIS_CLIENT_PILOT_WRITES: 'true'
         run: node integrations/appsheet/approved-client-pilot-ci.mjs
+
+      - name: Verify HTTP preflight and authentication boundaries
+        run: node integrations/appsheet/http-preflight-ci.mjs
