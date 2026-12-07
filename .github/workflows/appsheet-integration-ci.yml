@@ -68,3 +68,8 @@ jobs:
         env:
           BITALIS_SYNTHETIC_PILOT: 'true'
         run: node integrations/appsheet/mysql-pilot.mjs
+
+      - name: Verify approved client creation and replay protection
+        env:
+          BITALIS_CLIENT_PILOT_WRITES: 'true'
+        run: node integrations/appsheet/approved-client-pilot-ci.mjs
