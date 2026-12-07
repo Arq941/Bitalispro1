@@ -97,3 +97,47 @@ jobs:
           test -f .next/standalone/public/sw.js
           test -d .next/standalone/.next/static
           echo "Standalone verified; no deployment performed."
+
+      - name: Prepare staging-only standalone archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/bitalis-staging-package"
+          mkdir -p "$stage"
+          # Include the verified standalone runtime, not the repository or test database.
+          cp -a .next/standalone/. "$stage/"
+          rm -rf "$stage/.next/cache" "$stage/storage" "$stage/uploads" "$stage/.git"
+          # Fail rather than accidentally distribute configuration or media data.
+          if find "$stage" -type f \( -name '.env' -o -name '.env.*' -o -name '*.sql' -o -name '*.sql.gz' -o -name '*.sqlite' -o -name '*.db' -o -name '*.pem' -o -name '*.key' \) -not -path '*/node_modules/*' -print -quit | grep -q .; then
+            echo "::error::Unexpected sensitive file in staging package."
+            exit 1
+          fi
+          cat > "$stage/START_HERE.txt" <<'EOF'
+          BITALIS / APPSHEET — STAGING ONLY
+          Node.js 24, Linux x64 compatible with the GitHub Ubuntu runner.
+          Provide a separate staging DATABASE_URL, JWT_SECRET and BITALIS_UPLOAD_DIR
+          in the hosting environment. Do not reuse production database or media storage.
+          Keep all AppSheet integration feature flags disabled initially.
+          Prepare the isolated database schema separately; this package does not migrate it.
+          Start: node server.js
+          Set HOSTNAME=0.0.0.0 and PORT to the hosting provider's assigned port.
+          This is a test candidate, not an approved production release.
+          EOF
+          tar -czf "$RUNNER_TEMP/bitalis-staging.tar.gz" -C "$stage" .
+          test -s "$RUNNER_TEMP/bitalis-staging.tar.gz"
+          tar -tzf "$RUNNER_TEMP/bitalis-staging.tar.gz" > "$RUNNER_TEMP/bitalis-package-files.txt"
+          grep -Fx './server.js' "$RUNNER_TEMP/bitalis-package-files.txt"
+          grep -Fx './public/sw.js' "$RUNNER_TEMP/bitalis-package-files.txt"
+          cd "$RUNNER_TEMP"
+          sha256sum bitalis-staging.tar.gz > bitalis-staging.tar.gz.sha256
+          sha256sum -c bitalis-staging.tar.gz.sha256
+
+      - name: Upload staging package and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: bitalis-appsheet-staging-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/bitalis-staging.tar.gz
+            ${{ runner.temp }}/bitalis-staging.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 7
