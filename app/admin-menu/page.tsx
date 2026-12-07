@@ -28,6 +28,7 @@ const items:Item[]=[
  {label:'Productos',description:'Catálogo y precios',href:'/products',icon:Boxes,permission:'inventory.view',group:'Inventario'},
  {label:'Comisiones',description:'Cálculo y periodos',href:'/commissions',icon:Coins,permission:'commissions.view',group:'Administración'},
  {label:'Centro de control',description:'Operación en tiempo real',href:'/control-center',icon:BarChart3,permission:'reports.view',group:'Administración'},
+ {label:'Integración AppSheet',description:'Estado de vínculos y sincronización',href:'/integrations/appsheet',icon:ClipboardCheck,permission:'audit.view',group:'Administración'},
  {label:'Reportes',description:'Análisis y exportación',href:'/reports',icon:BarChart3,permission:'reports.view',group:'Administración'},
  {label:'Auditoría',description:'Historial de cambios',href:'/audit',icon:FileClock,permission:'audit.view',group:'Administración'},
  {label:'Usuarios',description:'Roles y permisos',href:'/settings/users',icon:Users,permission:'users.manage',group:'Administración'},
