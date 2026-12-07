@@ -11,6 +11,9 @@ on:
       - 'app/api/admin/integrations/appsheet/**'
       - 'prisma/schema.prisma'
       - 'middleware.ts'
+      - 'next.config.ts'
+      - 'app/admin-menu/page.tsx'
+      - 'components/phase15/AppShell.tsx'
       - '.github/workflows/appsheet-integration-ci.yml'
   workflow_dispatch:
 
@@ -25,7 +28,7 @@ jobs:
   isolated-test:
     if: github.ref == 'refs/heads/integration/appsheet-phase1'
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 30
     services:
       mysql:
         image: mysql:8.0
@@ -76,3 +79,21 @@ jobs:
 
       - name: Verify HTTP preflight and authentication boundaries
         run: node integrations/appsheet/http-preflight-ci.mjs
+
+      - name: Build standalone deployment in isolated runner
+        env:
+          NODE_ENV: production
+          NEXT_TELEMETRY_DISABLED: '1'
+          JWT_SECRET: isolated-ci-only-not-for-production-0000000000000000
+          BITALIS_UPLOAD_DIR: ${{ runner.temp }}/bitalis-isolated-media
+          BITALIS_APPSHEET_PREFLIGHT_ENABLED: 'false'
+          BITALIS_APPSHEET_QUEUE_STATUS_ENABLED: 'false'
+          BITALIS_APPSHEET_QUEUE_TEST_WRITES: 'false'
+          BITALIS_CLIENT_PILOT_WRITES: 'false'
+        run: |
+          npm run build:mysql
+          test -s .next/BUILD_ID
+          test -f .next/standalone/server.js
+          test -f .next/standalone/public/sw.js
+          test -d .next/standalone/.next/static
+          echo "Standalone verified; no deployment performed."
