@@ -59,6 +59,9 @@ export async function middleware(req:NextRequest){
   const declaredLength=Number(req.headers.get('content-length')||'0');
   const maxBytes=path==='/api/clients/intake'||path.includes('/media')||path.includes('/images')?25*1024*1024:2*1024*1024;
   if(Number.isFinite(declaredLength)&&declaredLength>maxBytes)return jsonError('La solicitud excede el tamaño permitido.',413);
+  // This exact route enforces its own dedicated, disabled-by-default integration key.
+  // Do not exempt the entire integrations namespace or any child path.
+  if(path==='/api/integrations/appsheet/preflight'&&(req.method==='GET'||req.method==='POST'))return NextResponse.next();
   if(PUBLIC_API.some(item=>path===item||path.startsWith(`${item}/`)))return NextResponse.next();
 
   const secret=process.env.JWT_SECRET?.trim();
