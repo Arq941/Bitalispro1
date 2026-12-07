@@ -268,6 +268,7 @@ model Client {
   renewals    ClientRenewal[]
   promises    PaymentPromise[]
   collectionVisits CollectionVisit[]
+  appSheetLink AppSheetClientLink?
 
   @@index([phone])
   @@index([clientNumber])
@@ -1450,3 +1451,20 @@ model SyncConflict {
 }
 
 
+
+
+// Integration identity crosswalk. Requires reviewed migration; no runtime writes yet.
+model AppSheetClientLink {
+  id             String   @id @default(uuid())
+  identityKey    String   @unique @db.VarChar(64)
+  externalKey    String   @db.VarChar(191)
+  clientId       String   @unique
+  sourceHash     String   @db.VarChar(64)
+  targetHash     String   @db.VarChar(64)
+  revision       Int      @default(1)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  client         Client   @relation(fields: [clientId], references: [id], onDelete: Restrict)
+
+  @@map("appsheet_client_links")
+}
