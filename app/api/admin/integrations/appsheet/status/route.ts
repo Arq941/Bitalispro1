@@ -27,16 +27,22 @@ export async function GET(req: NextRequest) {
  }
  try{
   const prisma=PrismaService.getInstance();
-  const [groups,linkedClients,oldest,lastDone,expiredLeases]=await prisma.$transaction([
-   prisma.appSheetSyncJob.groupBy({by:['status'],_count:{_all:true}}),
+  const [linkedClients,oldest,lastDone,expiredLeases,total,...statusCounts]=await prisma.$transaction([
+
    prisma.appSheetClientLink.count(),
    prisma.appSheetSyncJob.findFirst({where:{status:{in:['PENDING','RETRY','RUNNING']}},orderBy:{createdAt:'asc'},select:{createdAt:true}}),
    prisma.appSheetSyncJob.findFirst({where:{status:'DONE'},orderBy:{updatedAt:'desc'},select:{updatedAt:true}}),
-   prisma.appSheetSyncJob.count({where:{status:'RUNNING',leaseUntil:{lte:new Date()}}})
+   prisma.appSheetSyncJob.count({where:{status:'RUNNING',leaseUntil:{lte:new Date()}}}),
+   prisma.appSheetSyncJob.count(),
+   prisma.appSheetSyncJob.count({where:{status:'PENDING'}}),
+   prisma.appSheetSyncJob.count({where:{status:'RUNNING'}}),
+   prisma.appSheetSyncJob.count({where:{status:'RETRY'}}),
+   prisma.appSheetSyncJob.count({where:{status:'REVIEW'}}),
+   prisma.appSheetSyncJob.count({where:{status:'DONE'}}),
+   prisma.appSheetSyncJob.count({where:{status:'DEAD_LETTER'}})
   ]);
-  const counts=Object.fromEntries(statuses.map(s=>[s,0])) as Record<typeof statuses[number],number>;
-  let unknown=0;
-  for(const row of groups){if(statuses.includes(row.status as typeof statuses[number]))counts[row.status as typeof statuses[number]]=row._count._all;else unknown+=row._count._all;}
+  const counts=Object.fromEntries(statuses.map((status,index)=>[status,statusCounts[index]??0])) as Record<typeof statuses[number],number>;
+  const unknown=Math.max(0,total-statusCounts.reduce((sum,count)=>sum+count,0));
   return reply({...base,queueState:'AVAILABLE',queue:{counts,unknown,linkedClients,expiredLeases,oldestPendingAt:oldest?.createdAt.toISOString()??null,lastCompletedUpdateAt:lastDone?.updatedAt.toISOString()??null}});
  }catch{
   return reply({...base,queueState:'UNAVAILABLE',queue:null});
