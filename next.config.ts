@@ -14,6 +14,7 @@ const freshEntryDocuments=[
   '/dashboard',
   '/admin-menu',
   '/control-center',
+  '/integrations/appsheet',
   '/collections',
   '/route',
   '/route/close',
