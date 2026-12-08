@@ -1,0 +1,44 @@
+name: Verify BITALIS backup 82
+on:
+  push:
+    branches: [verify/restore-backup-82]
+    paths: [.github/workflows/verify-backup-82.yml]
+permissions:
+  actions: read
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download and authenticate the encrypted archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          gh api repos/Arq941/Bitalispro1/actions/artifacts/16168022458/zip > backup.zip
+          echo '78959bb7f14289e1793fdbf9cae2870a31ff0dd3033f00123d50ccb21072d773  backup.zip' | sha256sum -c -
+          unzip -q backup.zip -d backup
+          sha256sum -c backup/*.enc.sha256
+      - name: Start a disposable database without network access
+        run: |
+          docker run -d --name restore82 --network none -e MARIADB_ALLOW_EMPTY_ROOT_PASSWORD=1 -e MARIADB_DATABASE=bitalis_restore mariadb:10.11 --event-scheduler=OFF
+          for attempt in {1..60}; do
+            if docker exec restore82 healthcheck.sh --connect --innodb_initialized; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Restore the SQL and count operational records
+        env:
+          BACKUP_KEY: ${{ secrets.BITALIS_BACKUP_ENCRYPTION_KEY }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          if ! openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:BACKUP_KEY -in "$(echo backup/*.enc)" | gzip -dc | docker exec -i restore82 mariadb --binary-mode bitalis_restore 2>restore-error; then
+            grep -oE 'ERROR [0-9]+( [(][A-Z0-9]+[)])?( at line [0-9]+)?' restore-error || true
+            exit 1
+          fi
+          docker exec restore82 mariadb -N bitalis_restore -e "SELECT 'Tablas', COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() UNION ALL SELECT 'Clientes',COUNT(*) FROM clients UNION ALL SELECT 'Ventas',COUNT(*) FROM sales UNION ALL SELECT 'Pagos',COUNT(*) FROM payments UNION ALL SELECT 'Calendario',COUNT(*) FROM payment_schedules;"
+      - name: Remove the disposable database
+        if: always()
+        run: docker rm -fv restore82 || true
