@@ -71,7 +71,7 @@ jobs:
           plain="$RUNNER_TEMP/bitalis-$stamp.sql.gz"
           encrypted="backup/bitalis-$stamp.sql.gz.enc"
 
-          mysqldump --defaults-extra-file="$RUNNER_TEMP/bitalis-backup.cnf"             --single-transaction --quick --routines --triggers --events             --set-gtid-purged=OFF --no-tablespaces "$db_name" | gzip -9 > "$plain"
+          mysqldump --defaults-extra-file="$RUNNER_TEMP/bitalis-backup.cnf"             --single-transaction --quick --routines --triggers --events             --set-gtid-purged=OFF  --column-statistics=0 --no-tablespaces  "$db_name" | gzip -9 > "$plain"
           test -s "$plain"
           gzip -t "$plain"
           openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000             -in "$plain" -out "$encrypted" -pass env:BACKUP_KEY
