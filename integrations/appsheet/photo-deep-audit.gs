@@ -71,8 +71,11 @@ function auditAppSheetPhotosDeep() {
  const counts={total:refs.length+invalid.count,invalidPath:invalid.count,exactDirect:0,exactNestedReview:0,exactOtherRootReview:0,normalizedNameReview:0,ambiguousExact:0,ambiguousNormalized:0,notImage:0,missingAfterScan:0,searchIncomplete:0};
  for(const ref of refs)counts[classifyDeepPhoto_(ref,exact,normalized,complete)]++;
  // No identifiers, customer names, filenames, or private links are logged.
- const result={mode:'READ_ONLY',complete,scannedFiles,scannedFolders,counts,folders:report,writes:0};
- console.log(JSON.stringify({mode:result.mode,complete,scannedFiles,scannedFolders,counts,writes:0}));
+ // Incomplete scans also expose provisional candidates, never certified matches.
+ const provisionalCandidates={exactDirect:0,exactNestedReview:0,exactOtherRootReview:0,normalizedNameReview:0,ambiguousExact:0,ambiguousNormalized:0};
+ if(!complete)for(const ref of refs){const observed=classifyDeepPhoto_(ref,exact,normalized,true);if(Object.prototype.hasOwnProperty.call(provisionalCandidates,observed))provisionalCandidates[observed]++;}
+ const result={mode:'READ_ONLY',complete,scannedFiles,scannedFolders,counts,provisionalCandidates,folders:report,writes:0};
+ console.log(JSON.stringify({mode:result.mode,complete,scannedFiles,scannedFolders,counts,provisionalCandidates,writes:0}));
  for(const dir of needed)console.log(JSON.stringify({folderAlias:dir,...report[dir]}));
  return result;
 }
