@@ -38,7 +38,7 @@ function Viewport({points, follow, selected}:{points:Point[];follow:boolean;sele
     const pts=pointsRef.current.map(p=>[p.lat,p.lng] as [number,number]);
     if(pts.length===1) map.setView(pts[0],16);
     else if(pts.length>1) map.fitBounds(pts,{padding:[24,24],maxZoom:17});
-  },[map,follow,selected]);
+  },[map,follow,selected,points.length]);
   return null;
 }
 
@@ -83,6 +83,7 @@ export default function StreetTrack() {
     const onStorage=(event:StorageEvent)=>{
       if(event.key===key || event.key===null || event.key==='bitalis_auth_user'){
         watchGeneration.current++;setRecording(false);setReady(false);
+        if(event.key==='bitalis_auth_user'||event.key===null){data.current=[];setTrips([]);}
         setError('La sesión o el historial cambió en otra pestaña. Recarga antes de continuar.');
       }
     };
